@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          versions=("1.12.2-14.23.5.2860" "1.12.2-14.23.5.2859" "1.12.2-14.23.5.2858" "1.12.2-14.23.5.2857")
+          versions=("1.12.2-14.23.5.2860" "1.12.2-14.23.5.2859" "1.12.2-14.23.5.2858" "1.12.2-14.23.5.2857" "1.12.2-14.23.5.2768")
           repositories=("https://maven.minecraftforge.net" "https://files.minecraftforge.net/maven")
           found=0
           for version in "${versions[@]}"; do
