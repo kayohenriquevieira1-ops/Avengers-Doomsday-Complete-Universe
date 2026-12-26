@@ -14,17 +14,46 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
       - name: Set up Java 8
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '8'
+
       - name: Set up Gradle 4.10.3
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '4.10.3'
+
+      - name: Locate published Forge userdev package
+        shell: bash
+        run: |
+          set -euo pipefail
+          versions=("1.12.2-14.23.5.2860" "1.12.2-14.23.5.2859" "1.12.2-14.23.5.2858" "1.12.2-14.23.5.2857")
+          repositories=("https://maven.minecraftforge.net" "https://files.minecraftforge.net/maven")
+          found=0
+          for version in "${versions[@]}"; do
+            for repository in "${repositories[@]}"; do
+              url="${repository}/net/minecraftforge/forge/${version}/forge-${version}-userdev.jar"
+              code="$(curl --location --silent --show-error --output /dev/null --write-out '%{http_code}' --retry 2 "${url}" || true)"
+              echo "Forge ${version} at ${repository}: HTTP ${code}"
+              if [ "${code}" = "200" ]; then
+                echo "FORGE_VERSION=${version}" >> "${GITHUB_ENV}"
+                echo "FORGE_MAVEN_REPO=${repository}/" >> "${GITHUB_ENV}"
+                found=1
+                break 2
+              fi
+            done
+          done
+          if [ "${found}" -ne 1 ]; then
+            echo "::error::No compatible Forge 1.12.2 userdev package was found on the configured Maven endpoints."
+            exit 1
+          fi
+
       - name: Build mod
-        run: gradle --no-daemon setupDecompWorkspace build
+        run: gradle --no-daemon setupDecompWorkspace build -PforgeVersion="$FORGE_VERSION" -PforgeMavenRepo="$FORGE_MAVEN_REPO"
+
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
